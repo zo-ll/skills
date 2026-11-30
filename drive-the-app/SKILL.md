@@ -55,6 +55,19 @@ Use independent expected values. For numerical facts, choose a small dataset wit
 Include different units or comparison groups when the contract separates them.
 Do not use the app's displayed total as the expected total.
 
+## The app and the terminal stay visible together
+
+The user watches each step on the device screen and reads the agent's work in the terminal at the same time.
+An emulator, simulator, or app window behind the terminal does not count as visible.
+
+1. Before the first action, place the terminal and the app window side by side. Use a 70/30 split: the terminal on the left 70%, the app on the right 30%.
+2. Use the window manager's own tools for the placement, for example a window rule, a keybinding, or its IPC. Find the work area from the existing window rules or the panel size, not from the full screen size.
+3. Back up a window-manager config file before you change it. Reload the config instead of restarting the session.
+4. Take a screenshot of the desktop and confirm the split before the first app action.
+5. Keep the app in the foreground on its screen when no check needs another state. When a check needs the app stopped or in the background, say so in the terminal before the action, so that an empty screen is not a surprise.
+6. For a physical device, mirror its screen to a window (for example with `scrcpy`) and place that window in the same split.
+7. If the platform cannot show the app next to the terminal, tell the user before the run starts.
+
 ## 4. Configure a safe driver
 
 Use available platform tools: native accessibility automation, browser automation, or a desktop accessibility API.
