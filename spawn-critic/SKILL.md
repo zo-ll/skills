@@ -88,8 +88,49 @@ Include these requirements:
 - Include findings with severity, source locations, evidence, and the smallest correction.
 - Include selected, reviewed, and skipped file counts.
 - Include commands actually executed, results, and evidence gaps.
-- Approve only when no unresolved critical, high, or medium finding remains.
+- Report only findings in the report scope below.
+- Approve only when no unresolved critical, high, or medium finding in that scope remains.
 - Stay in the Pi session after notification.
+
+### Report scope
+
+Copy this scope into the critic prompt.
+Adapt the list of real-use actions to the artifact.
+Without a scope, a strict critic finds a new edge case in every round, and the review loop does not end.
+
+Report only defects that a user can meet in real use, with the real
+system and its real dependencies, and that have a visible effect:
+
+- Lost, wrong, or duplicated input, output, or data.
+- A frozen or wrong display, a crash, or a hang.
+- A terminal, file, or service left in a bad state.
+- A leak that grows during normal use.
+- A security problem.
+- A test that is wrong in a way that hides one of these defects.
+
+Name the real-use actions for the artifact, for example: normal input,
+resize, detach and attach, other clients changing shared state, a
+dependency that stops, crashes, or restarts, and a laptop that sleeps.
+
+Do not report:
+
+- A failure that needs a peer or dependency that behaves unlike the real
+  one: withheld or never-sent answers, a frozen proxy, answers to only
+  some requests, or similar fault injection. The critic can use these
+  tools to explore, but each finding must also be possible with the real
+  dependency.
+- A race that needs events to line up within microseconds, unless the
+  critic shows that it occurs in real use.
+- Code style, naming, comments, missing tests for working code, and test
+  hygiene that does not hide a defect, such as leaked test goroutines or
+  missing timeouts in tests.
+- A cosmetic detail that does not mislead the user.
+
+For each finding, the critic states how a user gets there in real use.
+If the critic is not sure that a case is real, it leaves the case out,
+or it lists the case on one line under a final "Not reported" heading.
+That list does not count against approval.
+If nothing in scope remains, the critic approves.
 
 These instructions define the role. They do not provide a security sandbox.
 Build success alone does not prove behavior or artifact metadata.
