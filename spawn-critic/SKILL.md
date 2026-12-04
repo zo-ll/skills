@@ -90,7 +90,14 @@ Include these requirements:
 - Include commands actually executed, results, and evidence gaps.
 - Report only findings in the report scope below.
 - Approve only when no unresolved critical, high, or medium finding in that scope remains.
+- Run the completion command exactly as given. It is always permitted.
 - Stay in the Pi session after notification.
+
+The completion command uses the coordinator's tmux server.
+A prompt can also limit tmux use, for example to an isolated test server.
+Then the critic must not skip the notification because of that limit.
+Write each tmux limit with an explicit exception for the completion command.
+For example: "Use only `tmux -L test` for manual checks. The completion command is the only exception."
 
 ### Report scope
 
@@ -151,6 +158,9 @@ tmux -S /captured/socket send-keys -t %CAPTURED_PANE -l \
 tmux -S /captured/socket send-keys -t %CAPTURED_PANE Enter
 ```
 
+State in the prompt that this command is permitted, also when other rules limit tmux use.
+For a later review round, give the same command with the new hash and round.
+State the same permission again in the request for that round.
 The completion message must name the actual run and full hash.
 Do not send the report body as terminal input.
 If the target no longer runs Pi, report the failure in the critic session.
