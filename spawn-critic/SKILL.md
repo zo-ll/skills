@@ -1,20 +1,23 @@
 ---
 name: spawn-critic
 description: >-
-  Start a DeepSeek critic in a full interactive Pi session in another tmux
-  window. The critic sends its completion prompt directly to the coordinator
-  through tmux. Use for "spawn critic", "spawn-critic", "get a critic", or a
+  Start a DeepSeek critic in a full interactive Pi session in another Rex or
+  tmux window. The critic sends its completion prompt directly to the
+  coordinator's terminal. Use for "spawn critic", "spawn-critic", "get a critic", or a
   separate Pi review with asynchronous notification. Do not wait or poll.
-compatibility: Requires Pi, tmux, Bash, and Git on the same host. GitHub issue checks require gh.
+compatibility: Requires Pi, Bash, Git, and either Rex or tmux on the same host. GitHub issue checks require gh.
 ---
 
 # Spawn critic
 
-Start a full Pi session in another tmux window.
+Start a full Pi session in another window.
+If `REX_BLOCK` is set, use Rex: follow "Use Rex in place of tmux" for each tmux command below.
+If `TMUX_PANE` is set, use tmux. If neither is set, stop and tell the user.
 Use DeepSeek by default. The user can select another model.
-Notify the coordinator through a direct tmux prompt.
+Notify the coordinator through a direct prompt in its terminal.
 Do not use print mode, RPC, a subagent tool, or a shell-only critic.
-No helper program is necessary.
+Do not start a background watcher for the result.
+With tmux, no helper program is necessary.
 After confirmed issue closure, delete the associated critic window.
 Keep the report and Pi session history.
 
@@ -196,6 +199,66 @@ If source work must continue, use a separate worktree.
 Keep the critic window while its issue remains open.
 Approval or PR merge alone does not trigger cleanup.
 After confirmed issue closure, follow the cleanup procedure below.
+
+## Use Rex in place of tmux
+
+The preparation, the report scope, the prompt, and the processing of the result are the same.
+Only these commands differ. Run them in one shell, or give the saved values again.
+
+Capture the coordinator. Use the actual session ID, because it does not change:
+
+```bash
+origin_block=${REX_BLOCK:?This task requires a Rex terminal}
+server=${REX_SERVER:?}
+session=$(rex whoami --json | jq -er .session_id)
+agent=$(rex block call -b "$origin_block" process | jq -er .foreground.argv0)
+printf '%s\n' "block=$origin_block" "server=$server" "session=$session" "agent=$agent" >> "$run/target.txt"
+```
+
+`agent` is the program that gets the message, such as `claude` or `pi`.
+
+Write the completion command as a script, so that the critic has no quotes to get wrong:
+
+```bash
+cat > "$run/notify.sh" <<EOF
+#!/bin/bash
+set -eu
+case "\${1:-}" in APPROVE|REQUEST_CHANGES) ;; *) echo "usage: notify.sh APPROVE|REQUEST_CHANGES" >&2; exit 2 ;; esac
+test -s '$run/REPORT.md' || { echo 'REPORT.md is missing.' >&2; exit 1; }
+printf '%s\n' "\$1; $head; $model" > '$run/DONE'
+now=\$(rex -S '$server' block call -s '$session' -b '$origin_block' process | jq -er .foreground.argv0)
+test "\$now" = '$agent' || { echo 'The coordinator no longer runs. Notification stopped.' >&2; exit 1; }
+rex -S '$server' send -s '$session' -b '$origin_block' 'Critic completed $run_id at $head. Read $run/REPORT.md and $run/DONE. Verify the verdict before further action.'
+sleep 0.5
+rex -S '$server' send-key -s '$session' -b '$origin_block' enter
+EOF
+chmod +x "$run/notify.sh"
+```
+
+In the critic prompt, give `<run>/notify.sh APPROVE` or `<run>/notify.sh REQUEST_CHANGES` as the completion command, and permit it explicitly.
+The critic inherits `REX_SERVER` and `REX_BLOCK` of the user's live server.
+If the review runs `rex` or a Rex client, require `unset REX_SERVER REX_BLOCK` and a separate server in the prompt, with the completion command as the only exception.
+
+Launch the critic. Keep the focus on the coordinator:
+
+```bash
+rex run -s "$session" --focus=false -c "$repo" --label "$window" --interactive --json -- \
+  pi --model "$model" --thinking high --name "$window" \
+  --session-dir "$run/sessions" "@$run/prompt.md" > "$run/window.json"
+critic_window=$(jq -er .window_id "$run/window.json")
+critic_block=$(jq -er '.block_ids[0]' "$run/window.json")
+rex window rename -s "$session" "$critic_window" "$window"
+rex capture -s "$session" -b "$critic_block" --trim | tail -n 20
+```
+
+Close the window under the conditions of the cleanup procedure below.
+Make sure that the window still has only the critic's block:
+
+```bash
+blocks=$(rex block ls -s "$session" --json | jq -r --arg w "$critic_window" '.blocks[] | select(.window_id == $w) | .block_id')
+test "$blocks" = "$critic_block" && test "$critic_block" != "$origin_block" || exit 1
+rex window close -s "$session" "$critic_window"
+```
 
 ## Process the notification
 
