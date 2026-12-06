@@ -34,7 +34,10 @@ One directory per skill, each with a `SKILL.md` (Agent Skills standard):
   proxies such as a build that compiles or a self-report.
 - `cross-check/` — get an independent verdict from a second agent on a
   different model family, without the maker's reasons.
-- `spawn-critic/` — start a full DeepSeek Pi session in a separate tmux window.
+- `trex/` — open panes in the trex layout, read and change its key bindings,
+  and test trex on a server of its own. It adds to the `rex` skill, which
+  `rex skill setup` installs.
+- `spawn-critic/` — start a full DeepSeek Pi session in a separate Rex or tmux window.
   The critic sends a completion prompt directly to the coordinator.
   After confirmed issue closure, the coordinator deletes only the associated window.
 - `verify-app/` — make an app verifiable with one runnable command and one
