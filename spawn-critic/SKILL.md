@@ -225,7 +225,7 @@ cat > "$run/notify.sh" <<EOF
 set -eu
 case "\${1:-}" in APPROVE|REQUEST_CHANGES) ;; *) echo "usage: notify.sh APPROVE|REQUEST_CHANGES" >&2; exit 2 ;; esac
 test -s '$run/REPORT.md' || { echo 'REPORT.md is missing.' >&2; exit 1; }
-printf '%s\n' "\$1; $head; $model" > '$run/DONE'
+printf '%s\n' "\${1}; $head; $model" > '$run/DONE'
 now=\$(rex -S '$server' block call -s '$session' -b '$origin_block' process | jq -er .foreground.argv0)
 test "\$now" = '$agent' || { echo 'The coordinator no longer runs. Notification stopped.' >&2; exit 1; }
 rex -S '$server' send -s '$session' -b '$origin_block' 'Critic completed $run_id at $head. Read $run/REPORT.md and $run/DONE. Verify the verdict before further action.'
