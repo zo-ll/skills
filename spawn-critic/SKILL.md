@@ -19,8 +19,8 @@ Notify the coordinator through a direct prompt in its terminal.
 Do not use print mode, RPC, a subagent tool, or a shell-only critic.
 Do not start a background watcher for the result.
 With tmux, no helper program is necessary.
-After confirmed issue closure, delete the associated critic window.
-Keep the report and Pi session history.
+After confirmed issue closure, delete the associated critic window and the run folder.
+The run folder is in the system temporary folder.
 
 ## Prepare the review
 
@@ -61,9 +61,10 @@ base=$(git -C "$repo" merge-base "$base_ref" "$head")
 test -z "$(git -C "$repo" status --porcelain)" || exit 1
 pi auth check --model "$model" || exit 1
 
-state_root=${XDG_STATE_HOME:-$HOME/.local/state}/spawn-critic
-mkdir -p "$state_root"
-run=$(mktemp -d "$state_root/review.XXXXXXXX")
+# The run folder holds the private brief, the report, the completion marker, and
+# the Pi session history. Keep it in the system temporary folder, so it does not
+# collect in the home directory. The system removes it on reboot.
+run=$(mktemp -d "${TMPDIR:-/tmp}/spawn-critic-review.XXXXXXXX")
 run_id=${run##*/}
 window="critic-$run_id"
 printf '%s\n' "repo=$repo" "base=$base" "head=$head" "model=$model" \
@@ -284,7 +285,7 @@ Before merge, check the base, unresolved comments, worktree state, and exact CI 
 Use an expected-head condition with the merge command when the host supports it.
 Confirm the remote merge result before you report success.
 
-## Delete the window after issue closure
+## Delete the window and the run folder after issue closure
 
 The coordinator owns cleanup. The critic does not delete its own window.
 Issue closure triggers cleanup; review completion alone does not.
@@ -330,5 +331,13 @@ if [ "$state" = CLOSED ]; then
 fi
 ```
 
-Preserve the private run directory, report, completion marker, and session history.
-Window cleanup must not delete those files.
+Copy the report and the session history to a place the user keeps, if the user needs them after the reboot.
+Then remove the run folder. It is temporary and must not collect on the system.
+Check the path before you delete it. It must be a run folder in the system temporary folder.
+
+```bash
+case "$run" in
+  "${TMPDIR:-/tmp}"/spawn-critic-review.*) test -d "$run" && rm -rf -- "$run" ;;
+  *) printf '%s\n' 'Refusing to delete a path outside the temporary folder.' >&2; exit 1 ;;
+esac
+```
