@@ -54,6 +54,10 @@ One directory per skill, each with a `SKILL.md` (Agent Skills standard):
 - `browser-use/` — drive a real Chromium with one command per action: `goto`,
   `text`, `find`, `click`, `type`, `select`, `shot`, and `eval`. A stateful
   browser for general work, not a written acceptance plan.
+- `socratic-tutor/` — teach a topic to mastery by questions: a diagnostic, a
+  skill map with levels 0–5, spaced review, and a final assessment. A copy of
+  Jane Street's skill from https://github.com/janestreet/agent_skills (MIT);
+  see `socratic-tutor/SOURCE.md`.
 
 This repository contains only active skills.
 
