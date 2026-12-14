@@ -10,6 +10,7 @@ description: >-
 metadata:
   purpose: personal host-agent skill
   version: "1.0.0"
+disable-model-invocation: true
 ---
 
 # Diagram

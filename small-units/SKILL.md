@@ -5,6 +5,7 @@ description: >-
   advance until the current unit is green. Use for multi-step work, sweeps,
   migrations, and how you stack commits and pull requests.
 license: MIT
+disable-model-invocation: true
 ---
 
 # Small units

@@ -2,6 +2,7 @@
 name: validator
 description: >-
   Adversarially validate a proposed build, project, feature, or tool before committing to it — for products, personal tools, and learning projects alike. First asks what the thing is for, then validates against the right bar: market forces for products; your time, usage, and maintenance for personal tools; the learning loop for practice projects. Do not assume everything is a product to sell. Use when the user presents an idea or asks to build something.
+disable-model-invocation: true
 ---
 
 # Validator

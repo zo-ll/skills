@@ -7,6 +7,7 @@ description: >-
   thresholds. Search historical evidence, cite sources, and separate
   documented intent from inference. Use how for implementation and runtime flow.
 license: MIT
+disable-model-invocation: true
 ---
 
 # Why

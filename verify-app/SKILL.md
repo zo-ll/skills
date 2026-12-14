@@ -6,6 +6,7 @@ description: >-
   and a pointer in AGENTS.md, plus a feature map. Use when a project has no
   scripted way to prove app behavior.
 license: MIT
+disable-model-invocation: true
 ---
 
 # Verify app

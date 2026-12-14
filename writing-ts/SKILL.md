@@ -3,6 +3,7 @@ name: writing-ts
 description: >-
   Write clear, type-safe TypeScript with minimal abstractions. Use for new TypeScript code, changes to TypeScript code, or "writing-ts".
 license: MIT
+disable-model-invocation: true
 ---
 
 # Write TypeScript

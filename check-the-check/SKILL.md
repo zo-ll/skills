@@ -6,6 +6,7 @@ description: >-
   feature. Use on "check the check", "audit the verify command", or when the
   command or the map looks stale.
 license: MIT
+disable-model-invocation: true
 ---
 
 # Check the check

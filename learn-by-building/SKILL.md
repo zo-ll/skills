@@ -1,6 +1,7 @@
 ---
 name: learn-by-building
 description: Learn a subject by building a real project yourself, with the agent as tutor instead of coder. Use when the user wants to learn to code (or learn any technical subject) by building something — e.g. "help me learn how databases work by writing my own SQL engine", "teach me X, don't just build it for me". Agent-agnostic — works with any coding agent. Teaching is grounded in official docs, gated by quizzes, tracked in an Obsidian vault.
+disable-model-invocation: true
 ---
 
 # Learn by Building

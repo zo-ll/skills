@@ -1,6 +1,7 @@
 ---
 name: work-report
 description: Produce a full, grounded report of what was done in the current session or on the current branch — architecture, ownership, flows with file:line references, data shapes, developer setup steps, known gaps, and verification results. Use when the user asks for "a full report", "report on what was done", "summarize what changed", "write up what you did", or "explain the work".
+disable-model-invocation: true
 ---
 
 # Work Report

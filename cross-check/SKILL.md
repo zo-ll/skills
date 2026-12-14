@@ -6,6 +6,7 @@ description: >-
   reasons. Use on "cross-check", "second opinion", "adversarial review", or
   before a merge the maker cannot approve alone.
 license: MIT
+disable-model-invocation: true
 ---
 
 # Cross-check

@@ -6,6 +6,7 @@ description: >-
   actually work", or before any completion claim. Rejects proxies such as a
   build that compiles, a file timestamp, or a self-report.
 license: MIT
+disable-model-invocation: true
 ---
 
 # Prove it
