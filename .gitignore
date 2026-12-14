@@ -1,2 +1,6 @@
 # Disabled/private bundles stay local and are not part of this repository.
 .bundled/
+
+# Browser profiles and evidence from drive-the-website runs. The driver writes
+# them in the system temporary folder. This guards runs started with --out.
+drive-out/

@@ -107,7 +107,7 @@ A failed action stops its unit, because the page state is then unknown. The next
 Run it:
 
 ```sh
-node scripts/drive.mjs plan.json --out <evidence dir> [--only unit-a,unit-b] [--attach 9222] [--net-log] [--keep-open] [--headless]
+node scripts/drive.mjs plan.json [--out <evidence dir>] [--only unit-a,unit-b] [--attach 9222] [--net-log] [--keep-open] [--headless]
 ```
 
 Exit code 0 means all checks passed. Exit code 1 means a check failed. Exit code 2 means a step was blocked.
@@ -184,7 +184,8 @@ Find the process that owns the port before you restart a server. Do not stop a s
 
 ## 8. Keep the evidence
 
-The driver writes these files to the `--out` folder:
+The driver writes these files to a new folder in the system temporary folder. It prints the path when the run starts. To find the folder again, use the path from the output or run `ls -dt "$TMPDIR"/drive-the-website-*`.
+Use `--out <dir>` only when the user wants the evidence in a known place.
 
 - `run.json`: the plan, the origin, the artifact, the browser version, and the run mode (visible, headless, or attached).
 - `results.jsonl`: one line for each check, with the expected and observed values.
@@ -192,7 +193,8 @@ The driver writes these files to the `--out` folder:
 - `<unit>.diagnostics.json`: console errors, exceptions, and failed requests for each unit.
 - Screenshots and text dumps for each `shot`, `dump`, failure, and block.
 
-Keep the evidence and the plan outside the project repository unless the user asks for them in it.
+Keep the plan outside the project repository unless the user asks for it in it.
+The temporary evidence folder goes away on reboot. Copy the files the report needs before the reboot.
 Do not publish screenshots that show personal data, tokens, or a real account.
 
 ## 9. Report

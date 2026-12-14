@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process'
-import { writeFileSync, readFileSync, mkdirSync, readdirSync, existsSync, appendFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { writeFileSync, readFileSync, mkdirSync, mkdtempSync, readdirSync, existsSync, appendFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const HELP = `usage: drive.mjs <plan.json> [--out dir] [--only unit[,unit]] [--attach port] [--headless] [--net-log] [--keep-open] [--browser path]
        drive.mjs --snapshot <url> [--attach port] [--wait-text text] [--headless]
 
 A visible Chromium window opens by default. DevTools opens docked on the right with the Network panel selected.
-Use --headless only for CI or a machine with no display.`
+Use --headless only for CI or a machine with no display.
+The evidence goes to a new folder in the system temporary folder. Use --out to select another folder.`
 
 const argv = process.argv.slice(2)
 const flag = (name) => { const i = argv.indexOf(name); return i === -1 ? undefined : argv.splice(i, 2)[1] }
@@ -32,7 +33,9 @@ const IDLE_MS = plan.idleMs ?? 500
 const ignore = (plan.ignoreConsole ?? []).map((p) => new RegExp(p))
 const liveNet = netLog || !!plan.networkLog
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-const out = resolve(outArg ?? join(process.cwd(), 'drive-out', stamp))
+// A run writes a browser profile of about 25 MB. Put it in the system temporary
+// folder, so it does not collect in the project. --out selects another folder.
+const out = outArg ? resolve(outArg) : mkdtempSync(join(tmpdir(), `drive-the-website-${stamp}-`))
 mkdirSync(out, { recursive: true })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const norm = (s) => String(s ?? '').replace(/[   ]/g, ' ').replace(/\s+/g, ' ').trim()
