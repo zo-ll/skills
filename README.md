@@ -51,6 +51,9 @@ One directory per skill, each with a `SKILL.md` (Agent Skills standard):
 - `drive-the-website/` — browser-only companion of `drive-the-app`: drive a
   served website over CDP, compare each page and flow with its acceptance
   criteria, and keep evidence for each result.
+- `browser-use/` — drive a real Chromium with one command per action: `goto`,
+  `text`, `find`, `click`, `type`, `select`, `shot`, and `eval`. A stateful
+  browser for general work, not a written acceptance plan.
 
 This repository contains only active skills.
 
