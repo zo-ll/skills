@@ -6,7 +6,6 @@ description: >-
   coordinator's terminal. Use for "spawn critic", "spawn-critic", "get a critic", or a
   separate Pi review with asynchronous notification. Do not wait or poll.
 compatibility: Requires Pi, Bash, Git, and either Rex or tmux on the same host. GitHub issue checks require gh.
-disable-model-invocation: true
 ---
 
 # Spawn critic
