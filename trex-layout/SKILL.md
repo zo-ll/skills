@@ -1,5 +1,5 @@
 ---
-name: trex
+name: trex-layout
 description: >-
   Facts about trex, the terminal client that shows Rex sessions on this
   machine: how to open a pane in its master and stack layout, read and change
@@ -9,7 +9,7 @@ description: >-
 compatibility: Requires rex and trex on Linux. The examples use jq.
 ---
 
-# trex
+# trex layout
 
 The Rex server runs the terminals. trex is the client that shows them, like `tmux attach`.
 You do not control a terminal through trex. Use the `rex` CLI, and trex shows the result.
