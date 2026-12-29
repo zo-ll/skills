@@ -38,9 +38,8 @@ One directory per skill, each with a `SKILL.md` (Agent Skills standard):
   and test trex on a server of its own. It adds to the trex guide that
   `trex -skill install` installs, and to the `rex` skill that `rex skill setup`
   installs.
-- `spawn-critic/` — start a full DeepSeek Pi session in a separate Rex or tmux window.
-  The critic sends a completion prompt directly to the coordinator.
-  After confirmed issue closure, the coordinator deletes only the associated window.
+- `spawn-critic/` — get an independent review of one exact commit, from DeepSeek by
+  default. It has the review rules and uses `delegate` for the window and the notices.
 - `delegate/` — give a task to Codex, Claude Code, or a Pi model in a new Rex or
   tmux window, with its own worktree if it changes files. A message arrives in
   the first terminal when it finishes.
