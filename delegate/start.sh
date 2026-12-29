@@ -1,0 +1,143 @@
+#!/bin/bash
+# Start another coding agent in a new Rex or tmux window. See SKILL.md.
+set -euo pipefail
+
+die() { printf 'delegate: %s\n' "$*" >&2; exit 1; }
+usage='usage: start.sh claude|codex|pi NAME [--dir DIR] [--worktree] [--model MODEL] < task
+       start.sh --reply RUN_FOLDER < message'
+
+# type_into BLOCK TEXT: enter text in a terminal of the recorded multiplexer.
+type_into() {
+  if [ "$mux" = rex ]; then
+    rex -S "$server" send -s "$session" -b "$1" "$2"
+    sleep 0.5
+    rex -S "$server" send-key -s "$session" -b "$1" enter
+  else
+    tmux -S "$server" send-keys -t "$1" -l "$2"
+    sleep 0.5
+    tmux -S "$server" send-keys -t "$1" Enter
+  fi
+}
+
+# program BLOCK: print the program that runs in a terminal.
+program() {
+  if [ "$mux" = rex ]; then
+    rex -S "$server" block call -s "$session" -b "$1" process | jq -er .foreground.argv0
+  else
+    tmux -S "$server" display-message -p -t "$1" '#{pane_current_command}'
+  fi
+}
+
+save() { declare -p "$@" >> "$run/state.sh"; }
+
+case "${1:-}" in
+--reply)
+  [ $# = 2 ] || die "$usage"
+  run=$(realpath "$2")
+  [ -f "$run/state.sh" ] || die "$run is not a run folder"
+  . "$run/state.sh"
+  n=$(find "$run" -name 'REPLY-*.md' | wc -l)
+  cat > "$run/REPLY-$((n + 1)).md"
+  [ -s "$run/REPLY-$((n + 1)).md" ] || die 'the message is empty'
+  rm -f "$run/DONE"
+  type_into "$block" "Read $run/REPLY-$((n + 1)).md and continue. Then update RESULT.md and create DONE again, as before."
+  exit ;;
+
+--window) # runs in the new window
+  run=$2
+  . "$run/state.sh"
+  tell() {
+    if [ "$(program "$origin")" = "$origin_program" ]; then
+      type_into "$origin" "$1"
+    else
+      printf 'Not sent, because %s no longer runs in %s: %s\n' "$origin_program" "$origin" "$1" >> "$run/not-sent.txt"
+    fi
+  }
+  # This watcher sends the message, because the sandbox of an agent can block it.
+  (
+    while sleep 2; do
+      [ -e "$run/DONE" ] || continue
+      tell "Delegated task $name is finished ($agent). Read $run/RESULT.md and check the work."
+      while [ -e "$run/DONE" ]; do sleep 2; done
+    done
+  ) &
+  watcher=$!
+  trap 'kill $watcher 2>/dev/null' EXIT
+  "${command[@]}" || true
+  [ -e "$run/DONE" ] || tell "Delegated task $name stopped without a result ($agent). See its window."
+  echo "The agent ended. Run folder: $run"
+  exec bash ;;
+esac
+
+[ $# -ge 2 ] || die "$usage"
+agent=$1 name=$2
+shift 2
+dir=$PWD model='' worktree=''
+while [ $# -gt 0 ]; do
+  case $1 in
+  --dir) dir=${2:?} && shift 2 ;;
+  --model) model=${2:?} && shift 2 ;;
+  --worktree) worktree=yes && shift ;;
+  *) die "$usage" ;;
+  esac
+done
+[[ $name =~ ^[a-z0-9][a-z0-9-]*$ ]] || die 'NAME can have only a-z, 0-9, and -'
+dir=$(realpath -e "$dir")
+bin=$(command -v "$agent") || die "$agent is not installed"
+
+run=$(mktemp -d "${TMPDIR:-/tmp}/delegate-$name.XXXXXX")
+cat > "$run/TASK.md"
+grep -q '[^[:space:]]' "$run/TASK.md" || { rm -r "$run"; die 'the task is empty: give it on standard input'; }
+
+if [ -n "${REX_BLOCK:-}" ]; then
+  mux=rex origin=$REX_BLOCK server=${REX_SERVER:?}
+  session=$(rex whoami --json | jq -er .session_id)
+elif [ -n "${TMUX_PANE:-}" ]; then
+  mux=tmux origin=$TMUX_PANE
+  server=$(tmux display-message -p -t "$origin" '#{socket_path}')
+  session=$(tmux display-message -p -t "$origin" '#{session_id}')
+else
+  die 'this terminal is not in Rex or tmux'
+fi
+origin_program=$(program "$origin")
+
+if [ -n "$worktree" ]; then
+  root=$(git -C "$dir" rev-parse --show-toplevel)
+  [ -z "$(git -C "$root" status --porcelain)" ] || echo 'note: uncommitted changes are not in the worktree'
+  dir=$root-wt/$name
+  git -C "$root" worktree add -q -b "delegate/$name" "$dir"
+fi
+
+cat >> "$run/TASK.md" <<EOF
+
+---
+How to work:
+- Work only in $dir. Another agent gave you this task and cannot see your window.
+- Do not push, merge, or change other branches.$([ -z "$worktree" ] || printf '\n- Commit your work on the current branch in small commits.')
+- When you finish, or if you need an answer, write $run/RESULT.md: what you did or
+  found, the checks that you ran with their results, and what is open.
+- Then, as the last step, create the empty file $run/DONE. Stay in this session.
+EOF
+
+prompt="Read $run/TASK.md and do the task."
+case $agent in
+claude) command=(env "CLAUDE_CONFIG_DIR=${CLAUDE_CONFIG_DIR:-$HOME/.claude-personal}" "$bin" --permission-mode auto --allowedTools "Read(/$run/**)" "Edit(/$run/**)" "Bash(touch $run/DONE)" --name "$name" ${model:+--model "$model"} -- "$prompt") ;;
+codex) command=("$bin" --sandbox workspace-write --ask-for-approval on-request --add-dir "$run" ${model:+--model "$model"} "$prompt") ;;
+pi) command=("$bin" --name "$name" --model "${model:-opencode-go/deepseek-v4.1-flash}" "$prompt") ;;
+*) die "unknown agent $agent: use claude, codex, or pi" ;;
+esac
+save mux server session origin origin_program name agent dir command
+
+self=$(realpath "$0")
+if [ "$mux" = rex ]; then
+  rex run -s "$session" --focus=false -c "$dir" --label "$name" --env DOTFILES_NO_AUTO_TMUX=1 --json -- \
+    bash "$self" --window "$run" > "$run/window.json"
+  window=$(jq -er .window_id "$run/window.json")
+  block=$(jq -er '.block_ids[0]' "$run/window.json")
+  rex window rename -s "$session" "$window" "$name" > /dev/null
+else
+  read -r window block <<< "$(tmux -S "$server" new-window -d -P -F '#{window_id} #{pane_id}' \
+    -t "$session:" -n "$name" -c "$dir" "$(printf '%q ' bash "$self" --window "$run")")"
+fi
+save window block
+printf '%s\n' "agent:  $agent ${model}" "window: $name ($window)" "folder: $dir" "run:    $run"

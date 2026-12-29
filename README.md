@@ -41,6 +41,9 @@ One directory per skill, each with a `SKILL.md` (Agent Skills standard):
 - `spawn-critic/` — start a full DeepSeek Pi session in a separate Rex or tmux window.
   The critic sends a completion prompt directly to the coordinator.
   After confirmed issue closure, the coordinator deletes only the associated window.
+- `delegate/` — give a task to Codex, Claude Code, or a Pi model in a new Rex or
+  tmux window, with its own worktree if it changes files. A message arrives in
+  the first terminal when it finishes.
 - `verify-app/` — make an app verifiable with one runnable command and one
   short document, plus a feature map.
 - `check-the-check/` — keep the verification command and its feature map honest
