@@ -44,6 +44,8 @@ One directory per skill, each with a `SKILL.md` (Agent Skills standard):
 - `delegate/` — give a task to Codex, Claude Code, or a Pi model in a new Rex or
   tmux window, with its own worktree if it changes files. A message arrives in
   the first terminal when it finishes.
+- `move-session/` — copy a Claude Code, Codex, or Pi conversation and its Git
+  project, with uncommitted work, to another computer and resume it there.
 - `verify-app/` — make an app verifiable with one runnable command and one
   short document, plus a feature map.
 - `check-the-check/` — keep the verification command and its feature map honest
