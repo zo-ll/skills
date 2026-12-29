@@ -23,6 +23,9 @@ needs no move.
   repository.
 - The project goes to the same path below the home folder there.
 
+- `HOST` is an SSH name. If SSH opens Windows there, the script works in the default
+  WSL system. It ignores a `RemoteCommand` from the SSH settings.
+
 The script copies: it deletes and changes nothing here. It prints the command
 that resumes the conversation. Give that command to the user, with each
 `NOT copied` and `WARNING` line.

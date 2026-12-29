@@ -21,13 +21,23 @@ done
 [[ $host != -* ]] || die "$usage"
 dir=$(realpath -e "$dir")
 
+# These options stop a command, terminal, or port forward from the SSH settings.
+ssh=(ssh -o BatchMode=yes -o RemoteCommand=none -o RequestTTY=no -o ClearAllForwardings=yes)
+export GIT_SSH_COMMAND="${ssh[*]}"
+wsl='' # set when SSH opens Windows: the work then happens in its default WSL system
+
 # far SCRIPT ARGS...: run a Bash script on the other computer. Standard input
-# goes to the script.
+# goes to the script. Base64 protects the script from the Windows command line.
 far() {
   local script=$1
   shift
-  # shellcheck disable=SC2029 # the values must expand here
-  ssh -o BatchMode=yes "$host" "$(printf '%q ' bash -c "PATH=\$HOME/.local/bin:\$PATH; set -euo pipefail; $script" far "$@")"
+  script=$(printf 'PATH=$HOME/.local/bin:$PATH; set -euo pipefail; set -- %s\n%s\n' "$(printf '%q ' "$@")" "$script" | base64 -w0)
+  if [ -n "$wsl" ]; then
+    # WSL can print Windows notices in UTF-16 on standard error.
+    "${ssh[@]}" "$host" "wsl.exe -e bash -c \". <(base64 -d<<<$script)\"" 2> >(tr -d '\0' | grep -av 'wsl2\.' >&2)
+  else
+    "${ssh[@]}" "$host" "bash -c '. <(base64 -d<<<$script)'"
+  fi
 }
 
 # --- Find the conversation ---
@@ -60,13 +70,21 @@ echo "conversation: $id"
 echo "project:      $dir"
 
 # --- Check the other computer ---
+os=$("${ssh[@]}" "$host" 'echo %OS%' < /dev/null) || die "cannot connect to $host"
+[[ $os != Windows_NT* ]] || wsl=yes
 # shellcheck disable=SC2016
-info=$(far 'printf "%s\n" "$HOME"; command -v "$1" >/dev/null || { echo "$1 is not installed" >&2; exit 1; }
+info=$(far 'printf "%s\n" "$HOME"; command -v "$1" >/dev/null || bash -lic "command -v $1" >/dev/null 2>&1 || { echo "$1 is not installed" >&2; exit 1; }
   command -v git tar sha256sum >/dev/null || { echo "git, tar, or sha256sum is missing" >&2; exit 1; }' "$agent") ||
   die "cannot use $host"
 far_home=$(tail -n 1 <<< "$info")
 there() { case $1 in "$HOME" | "$HOME"/*) printf '%s' "$far_home${1#"$HOME"}" ;; *) printf '%s' "$1" ;; esac; }
 far_dir=$(there "$dir") far_store=$(there "$store") far_config=$(there "$config")
+if [ "$agent" = claude ]; then
+  # The other computer can have only the standard Claude folder.
+  # shellcheck disable=SC2016
+  far_config=$(far '[ -d "$1" ] && echo "$1" || echo "$HOME/.claude"' "$far_config")
+  far_store=$far_config/projects
+fi
 
 # --- Prepare the conversation ---
 tmp=$(mktemp -d)
@@ -113,7 +131,7 @@ if [ -n "$code" ]; then
       git init -q "$1"
       [ -z "$2" ] || git -C "$1" remote add origin "$2"
     fi' "$far_root" "$(git -C "$root" config remote.origin.url || true)" || die 'nothing was changed there'
-  git -C "$root" push -q --no-verify --force "$host:$far_root" "$ref/head:$ref/head" "$ref/work:$ref/work"
+  git -C "$root" push -q --no-verify --force ${wsl:+--receive-pack='wsl.exe -- git-receive-pack'} "$host:$far_root" "$ref/head:$ref/head" "$ref/work:$ref/work"
   # shellcheck disable=SC2016
   far 'cd "$1"
     trap "git update-ref -d $2/head; git update-ref -d $2/work" EXIT
@@ -149,7 +167,7 @@ esac
 case $agent in
 # shellcheck disable=SC2016
 claude) far 'CLAUDE_CONFIG_DIR=$1 claude auth status >/dev/null 2>&1' "$far_config" || echo "WARNING: Claude is not signed in there in $far_config" ;;
-codex) far 'codex login status >/dev/null 2>&1' || echo 'WARNING: Codex is not signed in there' ;;
+codex) far 'bash -lic "codex login status" >/dev/null 2>&1' || echo 'WARNING: Codex is not signed in there' ;;
 esac
-line=$(printf 'cd %q && PATH=$HOME/.local/bin:$PATH %s' "$far_dir" "$start")
-printf '\nClose the session here first. Then continue it on %s:\n  ssh -t %s %s\n' "$host" "$host" "'${line//\'/\'\\\'\'}'"
+line=$(printf 'cd %q && %s' "$far_dir" "$start")
+printf '\nClose the session here first. Then open a terminal on %s and run:\n  %s\n' "$host${wsl:+ (WSL)}" "$line"
