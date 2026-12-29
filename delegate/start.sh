@@ -28,6 +28,15 @@ program() {
   fi
 }
 
+# screen BLOCK: print the visible text of a terminal.
+screen() {
+  if [ "$mux" = rex ]; then
+    rex -S "$server" capture -s "$session" -b "$1" --trim
+  else
+    tmux -S "$server" capture-pane -p -t "$1"
+  fi
+}
+
 save() { declare -p "$@" >> "$run/state.sh"; }
 
 case "${1:-}" in
@@ -53,12 +62,32 @@ case "${1:-}" in
       printf 'Not sent, because %s no longer runs in %s: %s\n' "$origin_program" "$origin" "$1" >> "$run/not-sent.txt"
     fi
   }
-  # This watcher sends the message, because the sandbox of an agent can block it.
+  here=${REX_BLOCK:-}
+  [ "$mux" = rex ] || here=$TMUX_PANE
+  # This watcher sends the messages, because the sandbox of an agent can block them.
+  # An agent that works changes its screen all the time. If the screen stays the
+  # same, the agent waits: for an answer, a sign-in, or a new usage limit.
   (
+    last='' same=0 moved=0 told=''
     while sleep 2; do
-      [ -e "$run/DONE" ] || continue
-      tell "Delegated task $name is finished ($agent). Read $run/RESULT.md and check the work."
-      while [ -e "$run/DONE" ]; do sleep 2; done
+      if [ -e "$run/DONE" ]; then
+        tell "Delegated task $name is finished ($agent). Read $run/RESULT.md and check the work."
+        while [ -e "$run/DONE" ]; do sleep 2; done
+        same=0 told=''
+      fi
+      now=$(screen "$here") || continue
+      if [ "$now" = "$last" ]; then
+        same=$((same + 1)) moved=0
+      else
+        same=0 moved=$((moved + 1)) last=$now
+      fi
+      # Only continuous work permits a second message, not one changed line.
+      [ $moved -lt 4 ] || told=''
+      if [ $same -ge 15 ] && [ -z "$told" ] && [ ! -e "$run/DONE" ]; then
+        told=yes
+        printf '%s\n' "$now" > "$run/screen.txt"
+        tell "Delegated task $name waits and has no result ($agent). Read $run/screen.txt for the reason."
+      fi
     done
   ) &
   watcher=$!

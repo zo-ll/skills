@@ -77,6 +77,13 @@ The test for empty input fails. Correct it.
 EOF
 ```
 
+### "Waits and has no result"
+
+This message arrives when the agent's screen did not change for 30 seconds. Read
+`screen.txt` in the run folder. It shows the reason, such as a usage limit, a trust
+prompt, a permission question, or an error. Tell the user. The rules above still
+apply: do not answer trust or sign-in prompts, and do not change the subscription.
+
 ## Clean up
 
 Clean up after the user accepts or rejects the work. Close only that window, then
