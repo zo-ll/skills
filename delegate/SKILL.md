@@ -36,7 +36,7 @@ relevant files, the decisions of the user, the limits, and how to check the resu
 Do not include secrets.
 
 ```bash
-~/projects/skills/delegate/start.sh codex fix-login --dir ~/projects/app --worktree <<'EOF'
+~/.agents/skills/delegate/start.sh codex fix-login --dir ~/projects/app --worktree <<'EOF'
 Goal: ...
 Files: ...
 Done when: `make test` passes.
@@ -72,7 +72,7 @@ Do not merge or push without a request. To send more work to the same agent,
 use its window. Keep its context:
 
 ```bash
-~/projects/skills/delegate/start.sh --reply <run-folder> <<'EOF'
+~/.agents/skills/delegate/start.sh --reply <run-folder> <<'EOF'
 The test for empty input fails. Correct it.
 EOF
 ```

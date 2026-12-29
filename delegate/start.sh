@@ -121,7 +121,11 @@ EOF
 
 prompt="Read $run/TASK.md and do the task."
 case $agent in
-claude) command=(env "CLAUDE_CONFIG_DIR=${CLAUDE_CONFIG_DIR:-$HOME/.claude-personal}" "$bin" --permission-mode auto --allowedTools "Read(/$run/**)" "Edit(/$run/**)" "Bash(touch $run/DONE)" --name "$name" ${model:+--model "$model"} -- "$prompt") ;;
+claude)
+  # Outside Claude Code the variable is often not set. Use the personal account.
+  config=${CLAUDE_CONFIG_DIR:-}
+  [ -n "$config" ] || [ ! -d "$HOME/.claude-personal" ] || config=$HOME/.claude-personal
+  command=(env ${config:+"CLAUDE_CONFIG_DIR=$config"} "$bin" --permission-mode auto --allowedTools "Read(/$run/**)" "Edit(/$run/**)" "Bash(touch $run/DONE)" --name "$name" ${model:+--model "$model"} -- "$prompt") ;;
 codex) command=("$bin" --sandbox workspace-write --ask-for-approval on-request --add-dir "$run" ${model:+--model "$model"} "$prompt") ;;
 pi) command=("$bin" --name "$name" --model "${model:-opencode-go/deepseek-v4.1-flash}" "$prompt") ;;
 *) die "unknown agent $agent: use claude, codex, or pi" ;;

@@ -14,7 +14,7 @@ If this computer stays on, suggest a connection to it with trex or SSH. That
 needs no move.
 
 ```bash
-~/projects/skills/move-session/move.sh claude|codex|pi HOST [--dir DIR] [--session ID] [--no-code]
+~/.agents/skills/move-session/move.sh claude|codex|pi HOST [--dir DIR] [--session ID] [--no-code]
 ```
 
 - Without `--session`, it takes the newest conversation of that agent in `DIR`,
