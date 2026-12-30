@@ -47,6 +47,11 @@ The script prints the window, the run folder, and the worktree. It starts from
 the last commit: uncommitted changes are not in a new worktree. If the task needs
 them, tell the user first.
 
+Each agent runs with full permissions, by the user's decision: no sandbox and no
+permission prompts. It can change files outside its folder and use the network, so
+write clear limits in the task. `--worktree` separates the changes but is not a sandbox.
+Claude Code can still ask one time to trust a repository that is new to it.
+
 Look at the new window one time, after about five seconds: `rex capture -b <block> --trim`,
 or `tmux capture-pane -p -t <pane>`. `state.sh` in the run folder has the ID. If the
 agent asks to trust the folder or to sign in, tell the user to answer there. Do not

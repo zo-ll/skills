@@ -149,14 +149,20 @@ How to work:
 EOF
 
 prompt="Read $run/TASK.md and do the task."
+# The user wants delegated agents to run with full permissions: no sandbox and no
+# permission prompts. Pi has no permission system; --approve trusts project files.
 case $agent in
 claude)
   # Outside Claude Code the variable is often not set. Use the personal account.
   config=${CLAUDE_CONFIG_DIR:-}
   [ -n "$config" ] || [ ! -d "$HOME/.claude-personal" ] || config=$HOME/.claude-personal
-  command=(env ${config:+"CLAUDE_CONFIG_DIR=$config"} "$bin" --permission-mode auto --allowedTools "Read(/$run/**)" "Edit(/$run/**)" "Bash(touch $run/DONE)" --name "$name" ${model:+--model "$model"} -- "$prompt") ;;
-codex) command=("$bin" --sandbox workspace-write --ask-for-approval on-request --add-dir "$run" ${model:+--model "$model"} "$prompt") ;;
-pi) command=("$bin" --name "$name" --model "${model:-opencode-go/deepseek-v4.1-flash}" "$prompt") ;;
+  command=(env ${config:+"CLAUDE_CONFIG_DIR=$config"} "$bin" --dangerously-skip-permissions --name "$name" ${model:+--model "$model"} -- "$prompt") ;;
+codex)
+  # The bypass flag does not answer the folder trust question. Trust the main
+  # repository for this run only: Codex uses it also for a worktree.
+  trust=$(git -C "$dir" worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p') || true
+  command=("$bin" --dangerously-bypass-approvals-and-sandbox -c "projects={\"${trust:-$dir}\"={trust_level=\"trusted\"}}" ${model:+--model "$model"} "$prompt") ;;
+pi) command=("$bin" --approve --name "$name" --model "${model:-opencode-go/deepseek-v4.1-flash}" "$prompt") ;;
 *) die "unknown agent $agent: use claude, codex, or pi" ;;
 esac
 save mux server session origin origin_program name agent dir command
