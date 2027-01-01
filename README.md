@@ -111,3 +111,8 @@ After it runs, restart the harness if it does not detect the changes.
 Keep the clone in place: the symlinks point at it. If you move it, re-run
 bootstrap. Installing a new harness later? Re-run bootstrap so it gets the
 active skills too.
+
+## Contributing
+
+Issues are welcome. Pull requests are not accepted.
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
